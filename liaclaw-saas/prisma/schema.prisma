@@ -1,0 +1,321 @@
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
+}
+
+datasource db {
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  extensions = [uuid_ossp(map: "uuid-ossp", schema: "public")]
+}
+
+model Agency {
+  id                 String            @id @default(uuid())
+  name               String
+  slug               String            @unique
+  logoUrl            String?
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+  credits            Float             @default(0.0)
+  usageCount         Int               @default(0)
+  usageLimit         Int               @default(1000)
+  manusAiKey         String?
+  apifyKey           String?
+  apifyUserId        String?
+  standardProviderId String?
+  permissions        AgencyPermission?
+  agencySkills       AgencySkill[]
+  agents             Agent[]
+  auditLogs          AuditLog[]
+  channels           Channel[]
+  memories           Memory[]
+  users              User[]
+  allowedPlugins     Plugin[]          @relation("AgencyToPlugin")
+  allowedSkills      Skill[]           @relation("AgencyToSkill")
+  allowedTools       Tool[]            @relation("AgencyToTool")
+  agencyWorkflows    AgencyWorkflow[]
+  workflowSessions   WorkflowSession[]
+}
+
+model AgencyPermission {
+  id                 String  @id @default(uuid())
+  agencyId           String  @unique
+  canViewAgents      Boolean @default(true)
+  canCreateAgents    Boolean @default(false)
+  canEditAgents      Boolean @default(false)
+  canDeleteAgents    Boolean @default(false)
+  canViewSubAgents   Boolean @default(true)
+  canCreateSubAgents Boolean @default(false)
+  canEditSubAgents   Boolean @default(false)
+  canDeleteSubAgents Boolean @default(false)
+  canViewSkills      Boolean @default(true)
+  canCreateSkills    Boolean @default(false)
+  canEditSkills      Boolean @default(false)
+  canDeleteSkills    Boolean @default(false)
+  canViewTools       Boolean @default(true)
+  canActivateTools   Boolean @default(false)
+  canCreateTools     Boolean @default(false)
+  canDeleteTools     Boolean @default(false)
+  canViewChannels    Boolean @default(true)
+  canConnectChannels Boolean @default(false)
+  canEditChannels    Boolean @default(false)
+  canDeleteChannels  Boolean @default(false)
+  canViewUsers       Boolean @default(true)
+  canCreateUsers     Boolean @default(false)
+  canEditUsers       Boolean @default(false)
+  canDeleteUsers     Boolean @default(false)
+  agency             Agency  @relation(fields: [agencyId], references: [id])
+}
+
+model User {
+  id        String     @id @default(uuid())
+  email     String     @unique
+  name      String?
+  role      Role       @default(AGENCY_ADMIN)
+  agencyId  String?
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  auditLogs AuditLog[]
+  memories  Memory[]
+  agency    Agency?    @relation(fields: [agencyId], references: [id])
+}
+
+model Agent {
+  id                 String      @id @default(uuid())
+  name               String
+  role               String?
+  prompt             String
+  agencyId           String
+  aiProviderId       String
+  createdAt          DateTime    @default(now())
+  updatedAt          DateTime    @updatedAt
+  parentAgentId      String?
+  fallbackProviderId String?
+  isActive           Boolean     @default(true)
+  agency             Agency      @relation(fields: [agencyId], references: [id])
+  aiProvider         AIProvider  @relation("MainProvider", fields: [aiProviderId], references: [id])
+  fallbackProvider   AIProvider? @relation("FallbackProvider", fields: [fallbackProviderId], references: [id])
+  parentAgent        Agent?      @relation("SubAgents", fields: [parentAgentId], references: [id])
+  subAgents          Agent[]     @relation("SubAgents")
+  channels           Channel[]
+  plugins            Plugin[]    @relation("AgentToPlugin")
+  skills             Skill[]     @relation("AgentToSkill")
+  tools              Tool[]      @relation("AgentToTool")
+}
+
+model Channel {
+  id        String      @id @default(uuid())
+  type      ChannelType
+  name      String
+  config    Json
+  agencyId  String
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+  agentId   String?
+  isActive  Boolean     @default(true)
+  whitelist String[]    @default([])
+  agency    Agency      @relation(fields: [agencyId], references: [id])
+  agent     Agent?      @relation(fields: [agentId], references: [id])
+}
+
+model AIProvider {
+  id             String       @id @default(uuid())
+  type           ProviderType
+  name           String
+  apiKey         String
+  model          String
+  baseUrl        String?
+
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  agents         Agent[]      @relation("MainProvider")
+  fallbackAgents Agent[]      @relation("FallbackProvider")
+}
+
+model Tool {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  description String
+  config      Json?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  agencies    Agency[] @relation("AgencyToTool")
+  agents      Agent[]  @relation("AgentToTool")
+}
+
+model Skill {
+  id              String         @id @default(uuid())
+  name            String
+  description     String
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  agencies        AgencySkill[]
+  versions        SkillVersion[]
+  allowedAgencies Agency[]       @relation("AgencyToSkill")
+  agents          Agent[]        @relation("AgentToSkill")
+}
+
+model SkillVersion {
+  id               String        @id @default(uuid())
+  skillId          String
+  version          String
+  prompt           String
+  createdAt        DateTime      @default(now())
+  activeInAgencies AgencySkill[]
+  skill            Skill         @relation(fields: [skillId], references: [id])
+}
+
+model AgencySkill {
+  id              String       @id @default(uuid())
+  agencyId        String
+  skillId         String
+  activeVersionId String
+  activeVersion   SkillVersion @relation(fields: [activeVersionId], references: [id])
+  agency          Agency       @relation(fields: [agencyId], references: [id])
+  skill           Skill        @relation(fields: [skillId], references: [id])
+
+  @@unique([agencyId, skillId])
+}
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  userId     String?
+  agencyId   String?
+  action     String
+  resource   String
+  resourceId String?
+  details    Json?
+  timestamp  DateTime @default(now())
+  agency     Agency?  @relation(fields: [agencyId], references: [id])
+  user       User?    @relation(fields: [userId], references: [id])
+}
+
+model Plugin {
+  id          String   @id @default(uuid())
+  name        String
+  description String
+  version     String
+  config      Json?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  agencies    Agency[] @relation("AgencyToPlugin")
+  agents      Agent[]  @relation("AgentToPlugin")
+}
+
+model Memory {
+  id        String   @id @default(uuid())
+  agencyId  String
+  userId    String?
+  content   String
+  metadata  Json?
+  createdAt DateTime @default(now())
+  agency    Agency   @relation(fields: [agencyId], references: [id])
+  user      User?    @relation(fields: [userId], references: [id])
+
+  @@index([agencyId])
+}
+
+model Task {
+  id        String     @id @default(uuid())
+  agentId   String
+  type      String
+  payload   Json
+  status    TaskStatus @default(PENDING)
+  result    Json?
+  error     String?
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+}
+
+enum Role {
+  MASTER_ADMIN
+  AGENCY_ADMIN
+  AGENT
+}
+
+enum ChannelType {
+  TELEGRAM
+  WHATSAPP
+  INSTAGRAM
+  FACEBOOK
+}
+
+enum ProviderType {
+  OPENAI
+  CLAUDE
+  GROQ
+  DEEPSEEK
+  OLLAMA
+}
+
+
+enum TaskStatus {
+  PENDING
+  RUNNING
+  COMPLETED
+  FAILED
+}
+
+enum WorkflowCategory {
+  LEAD_MANAGEMENT
+  SALES
+  MARKETING
+  OPERATIONS
+  POST_SALE
+  ANALYTICS
+  SUPPORT
+  CRM
+  GROWTH
+  SOCIAL_MEDIA
+  SEO
+  STRATEGY
+}
+
+model Workflow {
+  id          String             @id @default(uuid())
+  name        String
+  description String
+  category    WorkflowCategory
+  icon        String             @default("Zap")
+  color       String             @default("blue")
+  isSystem    Boolean            @default(false)
+  isActive    Boolean            @default(true)
+  nodes       Json               @default("[]")
+  edges       Json               @default("[]")
+  config      Json?
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+  sessions    WorkflowSession[]
+  agencies    AgencyWorkflow[]
+}
+
+model AgencyWorkflow {
+  id         String   @id @default(uuid())
+  agencyId   String
+  workflowId String
+  isActive   Boolean  @default(true)
+  config     Json?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  agency     Agency   @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  workflow   Workflow @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+
+  @@unique([agencyId, workflowId])
+}
+model WorkflowSession {
+  id              String   @id @default(uuid())
+  workflowId      String
+  agencyId        String
+  externalUserId  String   // ID do usuário no Telegram/WhatsApp
+  channelId       String?
+  currentNodeId   String
+  status          String   @default("ACTIVE") // ACTIVE, COMPLETED, FAILED
+  data            Json     @default("{}")    // Variáveis coletadas (nome, score, etc)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  workflow        Workflow @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  agency          Agency   @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+
+  @@unique([agencyId, externalUserId, workflowId])
+  @@index([externalUserId])
+}

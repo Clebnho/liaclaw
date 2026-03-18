@@ -1,0 +1,16 @@
+fastapi
+uvicorn
+pydantic
+pydantic-settings
+sqlalchemy
+psycopg2-binary
+langgraph
+langchain
+langchain-openai
+langchain-google-genai
+langchain-anthropic
+python-dotenv
+httpx
+redis
+qdrant-client
+pika

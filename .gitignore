@@ -1,0 +1,46 @@
+# Dependency directories
+node_modules/
+.venv/
+venv/
+new_venv/
+env/
+
+# IDE files
+.vscode/
+.idea/
+.DS_Store
+
+# Environment variables (don't commit secrets)
+.env
+.env.*
+!.env.example
+
+# Build outputs
+/liaclaw-saas/.next/
+/liaclaw-saas/out/
+/liaclaw-agent/dist/
+/liaclaw-agent/data/
+/liaclaw-agent/tmp/
+dist/
+build/
+*.tsbuildinfo
+
+# SQLite databases
+*.db
+*.db-shm
+*.db-wal
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# Other
+.tmp/
+.agent/
+.gemini/
+.antigravity/
+.npm/
+blueprint_preview.png

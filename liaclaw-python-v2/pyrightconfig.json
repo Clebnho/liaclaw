@@ -1,0 +1,27 @@
+{
+    "include": [
+        "app/**/*.py",
+        "*.py"
+    ],
+    "exclude": [
+        "**/node_modules",
+        "**/__pycache__",
+        "venv",
+        ".venv"
+    ],
+    "executionEnvironments": [
+        {
+            "root": ".",
+            "pythonVersion": "3.11",
+            "extraPaths": [
+                "/home/guest/Área de trabalho/liaclaw/liaclaw-python-v2",
+                "/home/guest/Área de trabalho/liaclaw/liaclaw-python-v2/app",
+                "/home/guest/.local/lib/python3.11/site-packages"
+            ]
+        }
+    ],
+    "reportMissingImports": true,
+    "reportMissingTypeStubs": false,
+    "pythonPlatform": "Linux",
+    "typeCheckingMode": "basic"
+}

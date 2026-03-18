@@ -1,0 +1,14 @@
+{
+  "name": "liaclaw",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "npx concurrently \"npm run dev --prefix liaclaw-saas\" \"npm run dev --prefix liaclaw-agent\"",
+    "start": "bash start.sh",
+    "stop": "pm2 stop all && pm2 delete all",
+    "logs": "pm2 logs"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}
